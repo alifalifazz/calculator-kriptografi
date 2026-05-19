@@ -2,15 +2,6 @@
 
 <div align="center">
 
-```
- ██████╗██████╗ ██╗   ██╗██████╗ ████████╗ ██████╗ ███████╗██╗███╗   ███╗
-██╔════╝██╔══██╗╚██╗ ██╔╝██╔══██╗╚══██╔══╝██╔═══██╗██╔════╝██║████╗ ████║
-██║     ██████╔╝ ╚████╔╝ ██████╔╝   ██║   ██║   ██║███████╗██║██╔████╔██║
-██║     ██╔══██╗  ╚██╔╝  ██╔═══╝    ██║   ██║   ██║╚════██║██║██║╚██╔╝██║
-╚██████╗██║  ██║   ██║   ██║        ██║   ╚██████╔╝███████║██║██║ ╚═╝ ██║
- ╚═════╝╚═╝  ╚═╝   ╚═╝   ╚═╝        ╚═╝    ╚═════╝ ╚══════╝╚═╝╚═╝     ╚═╝
-```
-
 **Aplikasi Web Edukatif · Simulasi 5 Algoritma Kriptografi Klasik · Step-by-Step**
 
 ![Python](https://img.shields.io/badge/Python-3.8+-3776AB?style=flat-square&logo=python&logoColor=white)
@@ -217,6 +208,6 @@ Contoh: a=5 → 5⁻¹ = 21  karena (5 × 21) mod 26 = 105 mod 26 = 1 ✓
 <div align="center">
 
 Dibuat untuk keperluan edukasi kriptografi klasik.
-**CryptoSim** — Python · Flask · Jinja2 · NumPy
+**CryptoSim**
 
 </div>
