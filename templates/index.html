@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CryptoSim — Kriptografi Klasik</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+{# ============================================================
+   JINJA2: Render data server-side langsung ke template
+   ============================================================ #}
+
+{# Inject cipher metadata dari Flask ke JavaScript #}
+<script id="cipher-meta-data" type="application/json">
+  {{ ciphers | tojson }}
+</script>
+<script id="valid-a-data" type="application/json">
+  {{ valid_a_list | tojson }}
+</script>
+
+<!-- ── NAVBAR ─────────────────────────────────────────── -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="nav-logo">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <rect x="1" y="1" width="9" height="9" rx="2" stroke="white" stroke-width="1.5"/>
+        <rect x="12" y="1" width="9" height="9" rx="2" stroke="white" stroke-width="1.5" stroke-dasharray="2 1"/>
+        <rect x="1" y="12" width="9" height="9" rx="2" stroke="white" stroke-width="1.5" stroke-dasharray="2 1"/>
+        <rect x="12" y="12" width="9" height="9" rx="2" stroke="white" stroke-width="1.5"/>
+      </svg>
+    </div>
+    <div>
+      <div class="nav-title">CryptoSim</div>
+      <div class="nav-subtitle">SIMULASI KRIPTOGRAFI KLASIK</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <button class="btn-ghost" id="historyBtn" onclick="openModal('history-modal')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Riwayat
+    </button>
+    <button class="btn-ghost" id="themeBtn" onclick="toggleTheme()" title="Toggle tema">
+      <span id="theme-icon">🌙</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ── MAIN ────────────────────────────────────────────── -->
+<main>
+<div class="container">
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="hero-badge">⚙ EDUKATIF · INTERAKTIF · TRANSPARAN</div>
+    <h1>Kriptografi Klasik<br><span class="gradient-text">Step-by-Step</span></h1>
+    <p class="hero-sub">Pelajari 5 algoritma kriptografi klasik lengkap dengan rumus, keterangan simbol, dan visualisasi proses per karakter.</p>
+
+    <!-- Stat bar rendered via Jinja2 -->
+    <div class="stat-bar">
+      {% for c in ciphers %}
+      <div class="stat-item">
+        <span class="stat-icon">{{ c.icon }}</span>
+        <span class="stat-name">{{ c.name }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </header>
+
+  <!-- Cipher Tabs — rendered via Jinja2 loop -->
+  <div class="tab-bar" role="tablist">
+    {% for c in ciphers %}
+    <button
+      class="tab-btn {% if loop.first %}active{% endif %}"
+      role="tab"
+      aria-selected="{{ 'true' if loop.first else 'false' }}"
+      data-target="{{ c.id }}"
+      onclick="switchPanel('{{ c.id }}', this)">
+      <span class="tab-icon">{{ c.icon }}</span>
+      <span class="tab-label">{{ c.name.split(' ')[0] }}</span>
+    </button>
+    {% endfor %}
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       CIPHER PANELS — each rendered via Jinja2
+       ════════════════════════════════════════════ -->
+  {% for cipher in ciphers %}
+  <section
+    class="cipher-panel {% if loop.first %}active{% endif %}"
+    id="panel-{{ cipher.id }}"
+    role="tabpanel"
+    aria-label="{{ cipher.name }}">
+
+    <!-- Panel header -->
+    <div class="panel-header">
+      <div class="panel-icon">{{ cipher.icon }}</div>
+      <div>
+        <h2 class="panel-title">{{ cipher.name }}</h2>
+        <p class="panel-subtitle">{{ cipher.subtitle }}</p>
+      </div>
+    </div>
+
+    <!-- Description -->
+    <p class="cipher-desc">{{ cipher.desc }}</p>
+
+    <!-- ── FORMULA BOX ──────────────────────────────── -->
+    <div class="formula-box">
+      <div class="formula-header">
+        <span class="formula-badge">RUMUS MATEMATIS</span>
+      </div>
+      <div class="formula-equations">
+        <div class="formula-eq">
+          <span class="formula-tag enc-tag">Enkripsi</span>
+          <code class="formula-code">{{ cipher.formula_enc }}</code>
+        </div>
+        <div class="formula-eq">
+          <span class="formula-tag dec-tag">Dekripsi</span>
+          <code class="formula-code">{{ cipher.formula_dec }}</code>
+        </div>
+      </div>
+
+      <!-- Legend table rendered via Jinja2 -->
+      <div class="legend-title">📖 Keterangan Simbol:</div>
+      <table class="legend-table">
+        <thead>
+          <tr>
+            <th>Simbol</th>
+            <th>Arti &amp; Penjelasan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sym, desc in cipher.legend %}
+          <tr>
+            <td class="sym-cell"><code>{{ sym }}</code></td>
+            <td class="desc-cell">{{ desc }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── INPUT / OUTPUT GRID ───────────────────────── -->
+    <div class="io-grid">
+
+      <!-- Input Card -->
+      <div class="card input-card">
+        <div class="card-hd">
+          <span class="card-hd-icon">✏️</span>
+          <span class="card-hd-title">Input</span>
+        </div>
+
+        <!-- Mode toggle -->
+        <div class="mode-toggle" id="{{ cipher.id }}-mode-toggle">
+          <button class="mode-btn active enc" onclick="setMode('{{ cipher.id }}','encrypt',this)">
+            🔒 Enkripsi
+          </button>
+          <button class="mode-btn dec" onclick="setMode('{{ cipher.id }}','decrypt',this)">
+            🔓 Dekripsi
+          </button>
+        </div>
+
+        <!-- Text area -->
+        <div class="fg">
+          <label>Teks Input</label>
+          <textarea id="{{ cipher.id }}-text" rows="3"
+            placeholder="Masukkan teks di sini...">{% if cipher.id == 'caesar' %}HELLO WORLD{% elif cipher.id == 'vigenere' %}ATTACK AT DAWN{% elif cipher.id == 'affine' %}HELLO WORLD{% elif cipher.id == 'hill' %}HELP{% elif cipher.id == 'playfair' %}HIDE THE GOLD{% endif %}</textarea>
+        </div>
+
+        <!-- Cipher-specific key inputs -->
+        {% if cipher.id == 'caesar' %}
+        <div class="fg">
+          <label>Nilai Shift / Kunci K (1 – 25)</label>
+          <input type="number" id="caesar-shift" value="3" min="1" max="25">
+          <div class="fg-hint">Nilai K menentukan berapa posisi setiap huruf digeser dalam alfabet.</div>
+        </div>
+
+        {% elif cipher.id == 'vigenere' %}
+        <div class="fg">
+          <label>Kata Kunci (hanya huruf)</label>
+          <input type="text" id="vigenere-key" value="LEMON" placeholder="Contoh: LEMON">
+          <div class="fg-hint">Kata kunci akan diulang (diextend) agar panjangnya sama dengan teks.</div>
+        </div>
+
+        {% elif cipher.id == 'affine' %}
+        <div class="row-2">
+          <div class="fg">
+            <label>Nilai a <span class="req">(koprima dgn 26)</span></label>
+            <input type="number" id="affine-a" value="5" min="1" max="25">
+            <div class="chip-row" id="affine-chips">
+              {# Valid a values injected via Jinja2 #}
+              {% for v in valid_a_list %}
+              <span class="chip" onclick="document.getElementById('affine-a').value={{ v }}">{{ v }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="fg">
+            <label>Nilai b (0 – 25)</label>
+            <input type="number" id="affine-b" value="8" min="0" max="25">
+          </div>
+        </div>
+        <div class="fg-hint" style="margin-top:-6px">Nilai a yang VALID (gcd(a,26)=1): {{ valid_a_list | join(', ') }}</div>
+
+        {% elif cipher.id == 'hill' %}
+        <div class="fg">
+          <label>Ukuran Matriks Kunci</label>
+          <select id="hill-size" onchange="onHillSizeChange()">
+            <option value="2">2 × 2  (blok 2 huruf)</option>
+            <option value="3">3 × 3  (blok 3 huruf)</option>
+            <option value="6">6 × 6  (blok 6 huruf)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Elemen Matriks Kunci K <span class="req">(pisahkan spasi/baris baru)</span></label>
+          <textarea id="hill-matrix" class="mono-input" rows="3">3 3
+2 5</textarea>
+          <div class="fg-hint" id="hill-hint">
+            Masukkan 4 angka untuk matriks 2×2. Contoh: <code>3 3 2 5</code>
+            yang mewakili baris pertama [3,3] dan baris kedua [2,5].
+          </div>
+        </div>
+
+        {% elif cipher.id == 'playfair' %}
+        <div class="fg">
+          <label>Kata Kunci Playfair (hanya huruf)</label>
+          <input type="text" id="playfair-key" value="MONARCHY" placeholder="Contoh: MONARCHY">
+          <div class="fg-hint">Huruf <strong>J</strong> otomatis diganti <strong>I</strong>. Kunci dipakai untuk membangun matriks 5×5.</div>
+        </div>
+        {% endif %}
+
+        <button class="btn-run" id="{{ cipher.id }}-run-btn" onclick="run{{ cipher.id | capitalize }}()">
+          <span class="spinner" id="{{ cipher.id }}-spinner"></span>
+          <span id="{{ cipher.id }}-btn-label">⚡ Proses {{ cipher.name }}</span>
+        </button>
+        <div class="error-box" id="{{ cipher.id }}-error"></div>
+      </div>
+
+      <!-- Output Card -->
+      <div class="card output-card">
+        <div class="card-hd">
+          <span class="card-hd-icon">📤</span>
+          <span class="card-hd-title">Output</span>
+        </div>
+
+        <div class="result-area" id="{{ cipher.id }}-result-area">
+          <div class="result-placeholder">
+            <div class="placeholder-icon">🔐</div>
+            <p>Klik "Proses" untuk melihat hasil</p>
+          </div>
+        </div>
+
+        <!-- Hill & Playfair get matrix display here -->
+        {% if cipher.id == 'hill' %}
+        <div id="hill-matrix-vis" class="matrix-vis-area"></div>
+        {% elif cipher.id == 'playfair' %}
+        <div id="playfair-matrix-vis" class="pf-matrix-area">
+          <div class="pf-placeholder">Matriks 5×5 akan muncul setelah proses</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ── STEPS PANEL ───────────────────────────────── -->
+    <div class="steps-panel" id="{{ cipher.id }}-steps-panel">
+      <div class="steps-panel-hd">
+        <div class="steps-panel-title">
+          🔍 Proses Perhitungan Langkah-demi-Langkah
+          <span class="steps-badge" id="{{ cipher.id }}-steps-count"></span>
+        </div>
+        <button class="btn-ghost sm" onclick="toggleSteps('{{ cipher.id }}')">
+          <span id="{{ cipher.id }}-steps-toggle-label">▲ Sembunyikan</span>
+        </button>
+      </div>
+      <div id="{{ cipher.id }}-steps-content"></div>
+    </div>
+
+  </section>
+  {% endfor %}
+  {# end cipher loop #}
+
+</div>
+</main>
+
+<!-- ── FOOTER ──────────────────────────────────────────── -->
+<footer>
+  <div class="container footer-inner">
+    <div>
+      <strong>CryptoSim</strong> — Simulasi Kriptografi Klasik
+    </div>
+    <div class="footer-ciphers">
+      {# Footer cipher list rendered via Jinja2 #}
+      {% for c in ciphers %}
+      <span>{{ c.icon }} {{ c.name }}</span>
+      {% endfor %}
+    </div>
+    <div class="footer-note">Dibuat dengan Python · Flask · Jinja2 · Vanilla JS</div>
+  </div>
+</footer>
+
+<!-- ── HISTORY MODAL ────────────────────────────────────── -->
+<div class="modal-overlay" id="history-modal" onclick="onOverlayClick(event,'history-modal')">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3>📋 Riwayat Operasi</h3>
+      <div style="display:flex;gap:8px">
+        <button class="btn-ghost sm danger" onclick="clearHistory()">🗑 Hapus Semua</button>
+        <button class="modal-close" onclick="closeModal('history-modal')">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="history-list">
+      <div class="empty-state">Belum ada riwayat operasi.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST ─────────────────────────────────────────────── -->
+<div id="toast" class="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════
+     JAVASCRIPT
+     ═══════════════════════════════════════════════════════ -->
+<script>
+/* ─────────────────────────────────────────────────
+   Boot: read Jinja2-injected JSON data
+   ───────────────────────────────────────────────── */
+const CIPHER_META = JSON.parse(document.getElementById('cipher-meta-data').textContent);
+const VALID_A     = JSON.parse(document.getElementById('valid-a-data').textContent);
+
+/* ─────────────────────────────────────────────────
+   State
+   ───────────────────────────────────────────────── */
+const modes = { caesar:'encrypt', vigenere:'encrypt', affine:'encrypt', hill:'encrypt', playfair:'encrypt' };
+const stepsVisible = { caesar:true, vigenere:true, affine:true, hill:true, playfair:true };
+
+/* ─────────────────────────────────────────────────
+   Theme
+   ───────────────────────────────────────────────── */
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  html.dataset.theme = next;
+  document.getElementById('theme-icon').textContent = next === 'dark' ? '🌙' : '☀️';
+  localStorage.setItem('cs-theme', next);
+}
+(function() {
+  const t = localStorage.getItem('cs-theme') || 'dark';
+  document.documentElement.dataset.theme = t;
+  document.getElementById('theme-icon').textContent = t === 'dark' ? '🌙' : '☀️';
+})();
+
+/* ─────────────────────────────────────────────────
+   Tab switching
+   ───────────────────────────────────────────────── */
+function switchPanel(id, btn) {
+  document.querySelectorAll('.cipher-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+  document.getElementById('panel-' + id).classList.add('active');
+  btn.classList.add('active');
+  btn.setAttribute('aria-selected','true');
+}
+
+/* ─────────────────────────────────────────────────
+   Mode toggle
+   ───────────────────────────────────────────────── */
+function setMode(cipher, mode, btn) {
+  modes[cipher] = mode;
+  const tog = document.getElementById(cipher + '-mode-toggle');
+  tog.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/* ─────────────────────────────────────────────────
+   Steps toggle
+   ───────────────────────────────────────────────── */
+function toggleSteps(cipher) {
+  stepsVisible[cipher] = !stepsVisible[cipher];
+  const content = document.getElementById(cipher + '-steps-content');
+  const label   = document.getElementById(cipher + '-steps-toggle-label');
+  content.style.display = stepsVisible[cipher] ? '' : 'none';
+  label.textContent = stepsVisible[cipher] ? '▲ Sembunyikan' : '▼ Tampilkan';
+}
+
+/* ─────────────────────────────────────────────────
+   Hill size hint
+   ───────────────────────────────────────────────── */
+function onHillSizeChange() {
+  const n = parseInt(document.getElementById('hill-size').value);
+  const hints = {
+    2: `Masukkan 4 angka untuk matriks 2×2. Contoh: <code>3 3 2 5</code> → baris 1: [3,3], baris 2: [2,5]`,
+    3: `Masukkan 9 angka untuk matriks 3×3. Contoh: <code>6 24 1 13 16 10 20 17 15</code>`,
+    6: `Masukkan 36 angka untuk matriks 6×6, dipisahkan spasi.`
+  };
+  document.getElementById('hill-hint').innerHTML = hints[n];
+}
+
+/* ─────────────────────────────────────────────────
+   UI Helpers
+   ───────────────────────────────────────────────── */
+function setLoading(cipher, on) {
+  const sp  = document.getElementById(cipher + '-spinner');
+  const btn = document.getElementById(cipher + '-run-btn');
+  sp.classList.toggle('active', on);
+  btn.disabled = on;
+}
+
+function showError(cipher, msg) {
+  const el = document.getElementById(cipher + '-error');
+  el.textContent = '⚠ ' + msg;
+  el.classList.add('visible');
+}
+function clearError(cipher) {
+  document.getElementById(cipher + '-error').classList.remove('visible');
+}
+
+function showToast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.className = 'toast ' + type + ' show';
+  t.textContent = msg;
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('✅ Disalin ke clipboard!'));
+}
+
+/* ─────────────────────────────────────────────────
+   Result area renderer
+   ───────────────────────────────────────────────── */
+function renderResult(cipher, output, mode) {
+  const area = document.getElementById(cipher + '-result-area');
+  const label = mode === 'encrypt' ? '🔒 Ciphertext' : '🔓 Plaintext';
+  area.innerHTML = `
+    <div class="result-label">${label}</div>
+    <div class="result-text" id="${cipher}-output-text">${output}</div>
+    <button class="copy-btn" onclick="copyText('${output.replace(/'/g,"\\'")}')">📋 Salin</button>
+  `;
+}
+
+/* ─────────────────────────────────────────────────
+   Show steps panel
+   ───────────────────────────────────────────────── */
+function activateStepsPanel(cipher, count) {
+  const panel = document.getElementById(cipher + '-steps-panel');
+  panel.classList.add('visible');
+  const badge = document.getElementById(cipher + '-steps-count');
+  badge.textContent = count + ' langkah';
+  stepsVisible[cipher] = true;
+  document.getElementById(cipher + '-steps-content').style.display = '';
+  document.getElementById(cipher + '-steps-toggle-label').textContent = '▲ Sembunyikan';
+}
+
+/* ═══════════════════════════════════════════════════════
+   1. CAESAR — run & render
+   ═══════════════════════════════════════════════════════ */
+async function runCaesar() {
+  clearError('caesar');
+  const text  = document.getElementById('caesar-text').value.trim();
+  const shift = parseInt(document.getElementById('caesar-shift').value);
+  const mode  = modes.caesar;
+  if (!text) return showError('caesar','Teks tidak boleh kosong.');
+  if (isNaN(shift) || shift < 1 || shift > 25) return showError('caesar','Shift harus antara 1 dan 25.');
+  setLoading('caesar', true);
+  try {
+    const r = await apiFetch('/api/caesar', { text, shift, mode });
+    renderResult('caesar', r.output, mode);
+    renderCaesarSteps(r.steps, mode);
+    activateStepsPanel('caesar', r.steps.filter(s => s.is_alpha).length);
+    showToast('✅ Caesar Cipher selesai!');
+  } catch(e) { showError('caesar', e.message); }
+  finally   { setLoading('caesar', false); }
+}
+
+function renderCaesarSteps(steps, mode) {
+  const col   = mode === 'encrypt' ? 'C' : 'P';
+  const label = mode === 'encrypt' ? 'Ciphertext' : 'Plaintext';
+  let html = `
+    <div class="table-wrap">
+    <table class="calc-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Huruf Input</th>
+          <th>Nilai ${mode === 'encrypt' ? 'P' : 'C'}</th>
+          <th>Shift K</th>
+          <th>Perhitungan</th>
+          <th>Nilai ${col}</th>
+          <th>${label}</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  steps.forEach(s => {
+    if (!s.is_alpha) {
+      html += `<tr class="skip-row"><td>${s.no}</td><td class="ch">'${s.char_in}'</td><td colspan="5" class="skip-note">← bukan huruf, dilewati</td></tr>`;
+      return;
+    }
+    html += `
+      <tr>
+        <td>${s.no}</td>
+        <td class="ch">${s.char_in}</td>
+        <td class="num">${s.val_in}</td>
+        <td class="num">${s.shift}</td>
+        <td class="calc-cell">
+          <div class="sub-steps">
+            ${s.sub_steps.map(ss => `<div class="sub-step">${ss}</div>`).join('')}
+          </div>
+        </td>
+        <td class="num out-num">${s.val_out}</td>
+        <td class="ch out-ch">${s.char_out}</td>
+      </tr>
+    `;
+  });
+  html += `</tbody></table></div>`;
+  document.getElementById('caesar-steps-content').innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════════
+   2. VIGENERE — run & render
+   ═══════════════════════════════════════════════════════ */
+async function runVigenere() {
+  clearError('vigenere');
+  const text = document.getElementById('vigenere-text').value.trim();
+  const key  = document.getElementById('vigenere-key').value.trim();
+  const mode = modes.vigenere;
+  if (!text) return showError('vigenere','Teks tidak boleh kosong.');
+  if (!key || !/^[a-zA-Z]+$/.test(key)) return showError('vigenere','Kata kunci harus berupa huruf saja.');
+  setLoading('vigenere', true);
+  try {
+    const r = await apiFetch('/api/vigenere', { text, key, mode });
+    renderResult('vigenere', r.output, mode);
+    renderVigenereSteps(r.steps, mode, key.toUpperCase());
+    activateStepsPanel('vigenere', r.steps.filter(s => s.is_alpha).length);
+    showToast('✅ Vigenère Cipher selesai!');
+  } catch(e) { showError('vigenere', e.message); }
+  finally   { setLoading('vigenere', false); }
+}
+
+function renderVigenereSteps(steps, mode, key) {
+  const inLabel  = mode === 'encrypt' ? 'P (Plaintext)' : 'C (Ciphertext)';
+  const outLabel = mode === 'encrypt' ? 'C (Ciphertext)' : 'P (Plaintext)';
+  // Build repeating key display
+  const alphaOnly = steps.filter(s => s.is_alpha);
+  const keyExpanded = alphaOnly.map((s,i) => key[i % key.length]).join('');
+
+  let html = `
+    <div class="key-expand-banner">
+      🔑 Kata kunci "<strong>${key}</strong>" diulang menjadi: <code>${keyExpanded}</code>
+    </div>
+    <div class="table-wrap"><table class="calc-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Huruf Input (${inLabel})</th>
+          <th>Nilai Input</th>
+          <th>Huruf Kunci</th>
+          <th>Nilai Kunci K</th>
+          <th>Perhitungan</th>
+          <th>Nilai Output</th>
+          <th>Huruf Output (${outLabel})</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  steps.forEach(s => {
+    if (!s.is_alpha) {
+      html += `<tr class="skip-row"><td>${s.no}</td><td class="ch">'${s.char_in}'</td><td colspan="6" class="skip-note">← bukan huruf, dilewati</td></tr>`;
+      return;
+    }
+    html += `
+      <tr>
+        <td>${s.no}</td>
+        <td class="ch">${s.char_in}</td>
+        <td class="num">${s.val_in}</td>
+        <td class="ch key-ch">${s.key_char}</td>
+        <td class="num">${s.key_val}</td>
+        <td class="calc-cell">
+          <div class="sub-steps">
+            ${s.sub_steps.map(ss => `<div class="sub-step">${ss}</div>`).join('')}
+          </div>
+        </td>
+        <td class="num out-num">${s.val_out}</td>
+        <td class="ch out-ch">${s.char_out}</td>
+      </tr>
+    `;
+  });
+  html += `</tbody></table></div>`;
+  document.getElementById('vigenere-steps-content').innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════════
+   3. AFFINE — run & render
+   ═══════════════════════════════════════════════════════ */
+async function runAffine() {
+  clearError('affine');
+  const text = document.getElementById('affine-text').value.trim();
+  const a    = parseInt(document.getElementById('affine-a').value);
+  const b    = parseInt(document.getElementById('affine-b').value);
+  const mode = modes.affine;
+  if (!text) return showError('affine','Teks tidak boleh kosong.');
+  if (!VALID_A.includes(a)) return showError('affine', `a=${a} tidak valid. Pilih dari: ${VALID_A.join(', ')}`);
+  setLoading('affine', true);
+  try {
+    const r = await apiFetch('/api/affine', { text, a, b, mode });
+    renderResult('affine', r.output, mode);
+    renderAffineSteps(r.steps, mode, a, b, r.a_inv);
+    activateStepsPanel('affine', r.steps.filter(s => s.is_alpha).length);
+    showToast('✅ Affine Cipher selesai!');
+  } catch(e) { showError('affine', e.message); }
+  finally   { setLoading('affine', false); }
+}
+
+function renderAffineSteps(steps, mode, a, b, a_inv) {
+  const invNote = `a⁻¹ = ${a_inv} karena (${a} × ${a_inv}) mod 26 = ${(a * a_inv) % 26}`;
+  let html = `
+    <div class="info-banner">
+      📌 Kunci: <strong>a = ${a}</strong>, <strong>b = ${b}</strong>
+      ${mode==='decrypt' ? ` &nbsp;|&nbsp; Invers: <strong>${invNote}</strong>` : ''}
+    </div>
+    <div class="table-wrap"><table class="calc-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Huruf Input</th>
+          <th>Nilai x</th>
+          <th>a</th>
+          <th>b</th>
+          ${mode==='decrypt' ? '<th>a⁻¹</th>' : ''}
+          <th>Perhitungan Detail</th>
+          <th>Nilai Output</th>
+          <th>Huruf Output</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  steps.forEach(s => {
+    if (!s.is_alpha) {
+      html += `<tr class="skip-row"><td>${s.no}</td><td class="ch">'${s.char_in}'</td><td colspan="${mode==='decrypt'?7:6}" class="skip-note">← bukan huruf, dilewati</td></tr>`;
+      return;
+    }
+    html += `
+      <tr>
+        <td>${s.no}</td>
+        <td class="ch">${s.char_in}</td>
+        <td class="num">${s.val_in}</td>
+        <td class="num">${s.a}</td>
+        <td class="num">${s.b}</td>
+        ${mode==='decrypt' ? `<td class="num">${s.a_inv}</td>` : ''}
+        <td class="calc-cell">
+          <div class="sub-steps">
+            ${s.sub_steps.map(ss => `<div class="sub-step">${ss}</div>`).join('')}
+          </div>
+        </td>
+        <td class="num out-num">${s.val_out}</td>
+        <td class="ch out-ch">${s.char_out}</td>
+      </tr>
+    `;
+  });
+  html += `</tbody></table></div>`;
+  document.getElementById('affine-steps-content').innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════════
+   4. HILL — run & render
+   ═══════════════════════════════════════════════════════ */
+async function runHill() {
+  clearError('hill');
+  const text    = document.getElementById('hill-text').value.trim();
+  const keyRaw  = document.getElementById('hill-matrix').value.trim();
+  const n       = parseInt(document.getElementById('hill-size').value);
+  const mode    = modes.hill;
+  if (!text)   return showError('hill','Teks tidak boleh kosong.');
+  if (!keyRaw) return showError('hill','Matriks kunci tidak boleh kosong.');
+  setLoading('hill', true);
+  try {
+    const r = await apiFetch('/api/hill', { text, key_matrix: keyRaw, size: n, mode });
+    renderResult('hill', r.output, mode);
+    renderHillMatrices(r.K, r.K_inv, n, mode);
+    renderHillSteps(r.blocks, r.K, r.K_inv, n, mode, r.padded);
+    activateStepsPanel('hill', r.blocks.length);
+    showToast('✅ Hill Cipher selesai!');
+  } catch(e) { showError('hill', e.message); }
+  finally   { setLoading('hill', false); }
+}
+
+function renderHillMatrices(K, K_inv, n, mode) {
+  const area = document.getElementById('hill-matrix-vis');
+  let html = `<div class="matrix-row">`;
+  html += `
+    <div class="matrix-block">
+      <div class="matrix-label">Matriks Kunci K (${n}×${n})</div>
+      ${buildMatrixHTML(K, n)}
+    </div>
+  `;
+  if (K_inv) {
+    html += `
+      <div class="matrix-eq-sign">×⁻¹ mod 26 =</div>
+      <div class="matrix-block">
+        <div class="matrix-label">Invers K⁻¹ mod 26</div>
+        ${buildMatrixHTML(K_inv, n)}
+      </div>
+    `;
+  }
+  html += `</div>`;
+  area.innerHTML = html;
+}
+
+function buildMatrixHTML(M, n) {
+  const cellSz = n <= 3 ? 44 : 32;
+  const fs     = n <= 3 ? '0.9rem' : '0.72rem';
+  let html = `<div class="matrix-grid" style="grid-template-columns:repeat(${n},${cellSz}px)">`;
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < n; c++)
+      html += `<div class="mcell" style="width:${cellSz}px;height:${cellSz}px;font-size:${fs}">${M[r][c]}</div>`;
+  html += `</div>`;
+  return html;
+}
+
+function renderHillSteps(blocks, K, K_inv, n, mode, padded) {
+  const Kuse  = mode === 'decrypt' ? K_inv : K;
+  const label = mode === 'encrypt' ? 'Enkripsi' : 'Dekripsi';
+
+  let html = `
+    <div class="info-banner">
+      📌 Teks diproses per blok ${n} huruf.
+      ${mode==='encrypt' ? `Teks setelah padding: <code>${padded}</code>` : ''}
+      &nbsp;|&nbsp; Rumus: <strong>[C] = ${mode==='decrypt'?'K⁻¹':'K'} × [P] mod 26</strong>
+    </div>
+  `;
+
+  blocks.forEach(blk => {
+    const inVec  = blk.P_vec;
+    const outVec = blk.C_vec;
+    const inTxt  = blk.block_text;
+    const outTxt = blk.out_text;
+
+    // Build visual matrix × vector = vector
+    html += `
+      <div class="hill-block">
+        <div class="hill-block-title">
+          Blok #${blk.block_no}:
+          <span class="blk-in">"${inTxt}"</span>
+          <span class="blk-arrow">→ vektor input: [${inVec.map((v,i)=>`${inTxt[i]}=${v}`).join(', ')}]</span>
+        </div>
+
+        <div class="hill-mult-layout">
+          <!-- Matriks K -->
+          <div class="hill-matrix-wrap">
+            <div class="hm-label">${mode==='decrypt'?'K⁻¹':'K'} (matriks kunci)</div>
+            ${buildMatrixHTML(Kuse, n)}
+          </div>
+
+          <div class="mult-sym">×</div>
+
+          <!-- Vektor input -->
+          <div class="hill-vec-wrap">
+            <div class="hm-label">[P] (vektor input)</div>
+            <div class="hill-vec">
+              ${inVec.map((v,i) => `<div class="vec-cell"><span class="vec-letter">${inTxt[i]}</span><span class="vec-eq">=</span><span class="vec-num">${v}</span></div>`).join('')}
+            </div>
+          </div>
+
+          <div class="mult-sym">=</div>
+
+          <!-- Perhitungan per baris -->
+          <div class="hill-calc-wrap">
+            <div class="hm-label">Perhitungan per baris</div>
+            <div class="hill-calcs">
+              ${blk.mult_rows.map((row, ri) => {
+                const termsStr = row.terms.map(t => `<span class="term">${t.k}<span class="times">×</span>${t.p}<span class="term-note">(${t.letter})</span><span class="prod">=${t.product}</span></span>`).join('<span class="plus">+</span>');
+                return `
+                  <div class="calc-row">
+                    <div class="calc-terms">${termsStr}</div>
+                    <div class="calc-eq">= ${row.raw_sum} mod 26 = <strong class="calc-final">${row.final}</strong> → <span class="calc-char">${row.out_char}</span></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="mult-sym">=</div>
+
+          <!-- Vektor output -->
+          <div class="hill-vec-wrap">
+            <div class="hm-label">[C] (hasil)</div>
+            <div class="hill-vec">
+              ${outVec.map((v,i) => `<div class="vec-cell out"><span class="vec-num">${v}</span><span class="vec-eq">=</span><span class="vec-letter out-letter">${outTxt[i]}</span></div>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="hill-block-result">
+          Blok "${inTxt}" → <span class="out-block">"${outTxt}"</span>
+        </div>
+      </div>
+    `;
+  });
+
+  document.getElementById('hill-steps-content').innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════════
+   5. PLAYFAIR — run & render
+   ═══════════════════════════════════════════════════════ */
+async function runPlayfair() {
+  clearError('playfair');
+  const text = document.getElementById('playfair-text').value.trim();
+  const key  = document.getElementById('playfair-key').value.trim();
+  const mode = modes.playfair;
+  if (!text) return showError('playfair','Teks tidak boleh kosong.');
+  if (!key || !/^[a-zA-Z]+$/.test(key)) return showError('playfair','Kata kunci harus berupa huruf saja.');
+  setLoading('playfair', true);
+  try {
+    const r = await apiFetch('/api/playfair', { text, key, mode });
+    renderResult('playfair', r.output, mode);
+    renderPlayfairMatrix(r.matrix, null, null);
+    renderPlayfairSteps(r.steps, mode, r.matrix, key.toUpperCase());
+    activateStepsPanel('playfair', r.steps.length);
+    showToast('✅ Playfair Cipher selesai!');
+  } catch(e) { showError('playfair', e.message); }
+  finally   { setLoading('playfair', false); }
+}
+
+let _pfMatrix = null; // keep matrix for highlight clicks
+
+function renderPlayfairMatrix(matrix, hlA, hlB) {
+  _pfMatrix = matrix;
+  const area = document.getElementById('playfair-matrix-vis');
+  let html = `
+    <div class="pf-matrix-title">
+      🔲 Matriks 5×5 Playfair
+      ${hlA ? `<span style="color:var(--cyan)">■ ${matrix[hlA[0]][hlA[1]]}</span>` : ''}
+      ${hlB ? `<span style="color:var(--violet)">■ ${matrix[hlB[0]][hlB[1]]}</span>` : ''}
+    </div>
+    <div class="pf-col-labels"><span></span>${[0,1,2,3,4].map(c=>`<span>Col ${c}</span>`).join('')}</div>
+    <div class="pf-grid">
+  `;
+  for (let r = 0; r < 5; r++) {
+    html += `<div class="pf-row-label">Row ${r}</div>`;
+    for (let c = 0; c < 5; c++) {
+      const ch = matrix[r][c];
+      let cls = 'pf-cell';
+      if (hlA && hlA[0]===r && hlA[1]===c) cls += ' hl-a';
+      if (hlB && hlB[0]===r && hlB[1]===c) cls += ' hl-b';
+      html += `<div class="${cls}" title="(${r},${c})">${ch}</div>`;
+    }
+  }
+  html += `</div>`;
+  area.innerHTML = html;
+}
+
+function renderPlayfairSteps(steps, mode, matrix, key) {
+  const outKey = mode === 'encrypt' ? 'out_a' : 'out_a';
+
+  // Rules summary
+  let html = `
+    <div class="info-banner">
+      🔑 Kunci: <strong>${key}</strong> &nbsp;|&nbsp; Mode: <strong>${mode === 'encrypt' ? 'Enkripsi' : 'Dekripsi'}</strong>
+    </div>
+    <div class="pf-rules">
+      <div class="pf-rule r1"><strong>Aturan 1 — Baris Sama</strong><br>Enkripsi: geser kanan +1 (mod 5) | Dekripsi: geser kiri −1 (mod 5)</div>
+      <div class="pf-rule r2"><strong>Aturan 2 — Kolom Sama</strong><br>Enkripsi: geser bawah +1 (mod 5) | Dekripsi: geser atas −1 (mod 5)</div>
+      <div class="pf-rule r3"><strong>Aturan 3 — Rectangle</strong><br>Huruf mengambil kolom pasangannya, baris tetap sama</div>
+    </div>
+  `;
+
+  // Bigram cards
+  html += `<div class="pf-cards">`;
+  steps.forEach(s => {
+    const ruleColor = s.rule_id === 1 ? 'r1' : s.rule_id === 2 ? 'r2' : 'r3';
+    const arrow = mode === 'encrypt' ? '→' : '→';
+    html += `
+      <div class="pf-card ${ruleColor}" onclick="highlightPF(${JSON.stringify(s.pos_a)},${JSON.stringify(s.pos_b)})">
+        <div class="pf-card-hd">
+          <span class="pf-pair">#${s.no}: ${s.a}${s.b}</span>
+          <span class="pf-arrow">${arrow}</span>
+          <span class="pf-out">${s.out_a}${s.out_b}</span>
+          <span class="pf-rule-badge">Aturan ${s.rule_id}</span>
+        </div>
+        <div class="pf-pair-note">${s.pair_note}</div>
+        <div class="pf-detail-steps">
+          ${s.detail_steps.map(ds => `<div class="pf-ds">${ds}</div>`).join('')}
+        </div>
+        <div class="pf-card-footer">
+          📍 ${s.a}=(${s.pos_a[0]},${s.pos_a[1]}) &nbsp; ${s.b}=(${s.pos_b[0]},${s.pos_b[1]})
+          &nbsp;|&nbsp; <span class="rule-name">${s.rule}</span>
+        </div>
+      </div>
+    `;
+  });
+  html += `</div>`;
+
+  // Summary table
+  html += `
+    <div style="margin-top:1.5rem">
+    <div class="table-section-title">📊 Tabel Ringkasan Semua Bigram</div>
+    <div class="table-wrap"><table class="calc-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Pasangan Input</th>
+          <th>Posisi A (baris,kol)</th>
+          <th>Posisi B (baris,kol)</th>
+          <th>Aturan</th>
+          <th>Hasil Output</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${steps.map(s => `
+          <tr>
+            <td>${s.no}</td>
+            <td class="ch pf-bigram">${s.a}${s.b}</td>
+            <td class="num">(${s.pos_a[0]}, ${s.pos_a[1]})</td>
+            <td class="num">(${s.pos_b[0]}, ${s.pos_b[1]})</td>
+            <td class="rule-cell r${s.rule_id}">${s.rule}</td>
+            <td class="ch out-ch">${s.out_a}${s.out_b}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table></div></div>
+  `;
+
+  document.getElementById('playfair-steps-content').innerHTML = html;
+}
+
+function highlightPF(posA, posB) {
+  if (!_pfMatrix) return;
+  renderPlayfairMatrix(_pfMatrix, posA, posB);
+  setTimeout(() => renderPlayfairMatrix(_pfMatrix, null, null), 2500);
+}
+
+/* ─────────────────────────────────────────────────
+   API helper
+   ───────────────────────────────────────────────── */
+async function apiFetch(url, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Terjadi kesalahan.');
+  return data;
+}
+
+/* ─────────────────────────────────────────────────
+   Modal
+   ───────────────────────────────────────────────── */
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id === 'history-modal') loadHistory();
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function onOverlayClick(e, id) { if (e.target.id === id) closeModal(id); }
+
+async function loadHistory() {
+  const r    = await fetch('/api/history');
+  const list = await r.json();
+  const el   = document.getElementById('history-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state">Belum ada riwayat operasi.</div>';
+    return;
+  }
+  el.innerHTML = list.map(h => `
+    <div class="hist-item">
+      <div class="hist-top">
+        <span class="hist-cipher">${h.cipher}</span>
+        <span class="hist-mode ${h.mode}">${h.mode === 'encrypt' ? '🔒 ENKRIPSI' : '🔓 DEKRIPSI'}</span>
+        <span class="hist-time">${h.ts}</span>
+      </div>
+      <div class="hist-io"><span class="hist-lbl">In:</span>  <code>${h.input}</code></div>
+      <div class="hist-io"><span class="hist-lbl">Out:</span> <code class="out-code">${h.output}</code></div>
+      <div class="hist-key">🔑 ${h.key_info}</div>
+    </div>
+  `).join('');
+}
+
+async function clearHistory() {
+  await fetch('/api/history/clear', { method:'POST' });
+  document.getElementById('history-list').innerHTML = '<div class="empty-state">Belum ada riwayat operasi.</div>';
+  showToast('🗑 Riwayat dihapus.');
+}
+</script>
+
+</body>
+</html>
