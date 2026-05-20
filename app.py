@@ -1,9 +1,11 @@
+import os
+
 from flask import Flask, render_template, request, jsonify, session
 import numpy as np
 from datetime import datetime
 
 app = Flask(__name__)
-app.secret_key = 'cryptosim_secret_key_2024'
+app.secret_key = os.environ.get('SECRET_KEY', 'cryptosim_dev_key_2024_change_in_production')
 
 # ─────────────────────────────────────────────
 #  UTILITY

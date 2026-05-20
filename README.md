@@ -2,12 +2,7 @@
 
 <div align="center">
 
-**Aplikasi Web Edukatif · Simulasi 5 Algoritma Kriptografi Klasik · Step-by-Step**
-
-![Python](https://img.shields.io/badge/Python-3.8+-3776AB?style=flat-square&logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-2.3+-000000?style=flat-square&logo=flask&logoColor=white)
-![NumPy](https://img.shields.io/badge/NumPy-1.24+-013243?style=flat-square&logo=numpy&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+**Aplikasi Web Edukatif · Simulasi 5 Algoritma Kriptografi Klasik ·**
 
 </div>
 
