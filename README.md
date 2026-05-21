@@ -7,6 +7,12 @@
 </div>
 
 ---
+## 🚀 Live Demo
+
+Aplikasi ini sudah di-deploy dan dapat diakses secara langsung melalui tautan berikut:
+🔗 **[https://www.kripto-alifafizzatunnisa.my.id](https://www.kripto-alifaizzatunnisa.my.id/)**
+
+*Alternatif link bawaan:* [https://calculator-kriptografi.vercel.app](https://calculator-kriptografi.vercel.app/)
 
 ## 📋 Daftar Isi
 
